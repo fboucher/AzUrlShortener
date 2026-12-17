@@ -5,7 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <Version>4.2.0</Version>
+    <Version>4.3.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <AppVersion Condition="'$(AppVersion)' == ''">$(APP_VERSION)</AppVersion>
   </PropertyGroup>
