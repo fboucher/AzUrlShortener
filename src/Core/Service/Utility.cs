@@ -3,8 +3,6 @@ using Cloud5mins.ShortenerTools.Core.Domain;
 using Cloud5mins.ShortenerTools.Core.Service;
 using System.Security.Cryptography;
 using CsvHelper;
-using System.Globalization;
-using CsvHelper.Configuration;
 
 
 
@@ -62,6 +60,14 @@ public static class Utility
     }
 
 
+    // Azure Storage Explorer exports are comma separated. Without an explicit separator CsvHelper
+    // guesses one, and without MalformedData.Throw it imports badly quoted data instead of failing.
+    private static readonly CsvReaderOptions CsvImportOptions = new()
+    {
+        Separator = ',',
+        MalformedData = CsvMalformedDataHandling.Throw
+    };
+
     public async static Task<UrlDetails> ExtractUrlsDataFromCSV(string fileFullName)
     {
         var data = new UrlDetails
@@ -72,47 +78,31 @@ public static class Utility
 
         if (fileFullName != null)
         {
-            using (var reader = new StreamReader(fileFullName))
+            // Treat whitespace-only cells (e.g. an empty Clicks column) as empty so they default to 0
+            using var csv = CsvReader.FromFile(fileFullName, CsvImportOptions with { TrimWhitespace = true });
+            foreach (var row in csv.GetRecords<UrlsDetailsCsvRecord>())
             {
-                var csvConfig = new CsvConfiguration(CultureInfo.InvariantCulture)
+                if (row.RowKey == "KEY")
                 {
-                    HeaderValidated = null,
-                    MissingFieldFound = null,
-                    // Treat whitespace-only cells (e.g. an empty Clicks column) as empty so they default to 0
-                    TrimOptions = TrimOptions.Trim
-                };
-
-                using (var csv = new CsvReader(reader, csvConfig))
-                {
-                    csv.Read();
-                    csv.ReadHeader();
-                    while (csv.Read())
+                    data.NextId = new NextId
                     {
-                        var rowKey = csv.GetField<string>("RowKey");
-                        if (rowKey == "KEY")
-                        {
-                            data.NextId = new NextId
-                            {
-                                PartitionKey = csv.GetField("PartitionKey") ?? String.Empty,
-                                RowKey = csv.GetField("RowKey") ?? String.Empty,
-                                Id = csv.GetField<int>("Id")
-                            };
-                        }
-                        else
-                        {
-                            var record = new ShortUrlEntity
-                            {
-                                PartitionKey = csv.GetField("PartitionKey") ?? String.Empty,
-                                RowKey = csv.GetField("RowKey") ?? String.Empty,
-                                Clicks = csv.GetField<int?>("Clicks") ?? 0,
-                                Title = csv.GetField("Title") ?? String.Empty,
-                                Url = csv.GetField("Url") ?? String.Empty,
-                                SchedulesPropertyRaw = csv.GetField("SchedulesPropertyRaw") ?? String.Empty,
-                                IsArchived = csv.GetField<bool?>("IsArchived") ?? false
-                            };
-                            data.LstShortUrlEntity.Add(record);
-                        }
-                    }
+                        PartitionKey = row.PartitionKey,
+                        RowKey = row.RowKey,
+                        Id = row.Id ?? 0
+                    };
+                }
+                else
+                {
+                    data.LstShortUrlEntity.Add(new ShortUrlEntity
+                    {
+                        PartitionKey = row.PartitionKey,
+                        RowKey = row.RowKey,
+                        Clicks = row.Clicks ?? 0,
+                        Title = row.Title,
+                        Url = row.Url,
+                        SchedulesPropertyRaw = row.SchedulesPropertyRaw,
+                        IsArchived = row.IsArchived ?? false
+                    });
                 }
             }
         }
@@ -126,19 +116,8 @@ public static class Utility
 
         if (fileFullName != null)
         {
-            using (var reader = new StreamReader(fileFullName))
-            {
-                var csvConfig = new CsvConfiguration(CultureInfo.InvariantCulture)
-                {
-                    HeaderValidated = null,
-                    MissingFieldFound = null
-                };
-                using (var csv = new CsvReader(reader, csvConfig))
-                {
-                    var tempData = csv.GetRecords<ClickStatsEntity>();
-                    lstClickStats = tempData.ToList<ClickStatsEntity>();
-                }
-            }
+            using var csv = CsvReader.FromFile(fileFullName, CsvImportOptions);
+            lstClickStats = csv.GetRecords<ClickStatsEntity>().ToList();
         }
         return lstClickStats;
     }
