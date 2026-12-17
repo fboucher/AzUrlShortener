@@ -23,13 +23,13 @@ if (builder.Environment.IsDevelopment())
 
 var strTables = urlStorage.AddTables("strTables");
 
-var azFuncLight = builder.AddAzureFunctionsProject<Projects.Cloud5mins_ShortenerTools_FunctionsLight>("azfunc-light")
+var azFuncLight = builder.AddAzureFunctionsProject("azfunc-light", "../FunctionsLight/Cloud5mins.ShortenerTools.FunctionsLight.csproj")
 							.WithReference(strTables)
 							.WaitFor(strTables)
 							.WithEnvironment("DefaultRedirectUrl",defaultRedirectUrl)
 							.WithExternalHttpEndpoints();
 
-var manAPI = builder.AddProject<Projects.Cloud5mins_ShortenerTools_Api>("api")
+var manAPI = builder.AddDotnetProject("api", "../Api/Cloud5mins.ShortenerTools.Api.csproj")
 						.WithReference(strTables)
 						.WaitFor(strTables)
 						.WithEnvironment("CustomDomain",customDomain)
@@ -37,7 +37,7 @@ var manAPI = builder.AddProject<Projects.Cloud5mins_ShortenerTools_Api>("api")
 						.WithEnvironment("NonVanityCodeLength",nonVanityCodeLength);
 						//.WithExternalHttpEndpoints(); // If you want to access the API directly
 
-var admin = builder.AddProject<Projects.Cloud5mins_ShortenerTools_TinyBlazorAdmin>("admin")
+var admin = builder.AddDotnetProject("admin", "../TinyBlazorAdmin/Cloud5mins.ShortenerTools.TinyBlazorAdmin.csproj")
 		.WithExternalHttpEndpoints()
 		.WithReference(manAPI);
 

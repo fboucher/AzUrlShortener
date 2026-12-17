@@ -1,0 +1,8 @@
+{
+  "appHost": {
+    "path": "src/AppHost/Cloud5mins.ShortenerTools.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.2"
+  }
+}
